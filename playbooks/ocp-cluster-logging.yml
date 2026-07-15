@@ -9,6 +9,7 @@
       - elasticsearch_clf_cs != "" and clusterlogging_clf_cs != ""
       - elasticsearch_clf_cs != None and clusterlogging_clf_cs != None
       - clf_clean_up == false
+      - log_enable_global_secret == true
   
   - name: cluster-logging-operator deployment playbook
     include_role:

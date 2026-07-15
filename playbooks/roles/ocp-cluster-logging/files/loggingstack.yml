@@ -44,7 +44,8 @@
 
 # Custom ImageContentSourcePolicy and CatalogSource
 - name: Create ImageContentSourcePolicy and CatalogSource for CLO less than 5.9
-  block: 
+  delegate_to: localhost
+  block:
   - name: Create CatalogSource
     template:
       src: "{{ role_path }}/templates/CatalogSource.yaml.j2"
@@ -85,7 +86,8 @@
     - clo_version | float < 5.9
 
 - name: Create ImageContentSourcePolicy and CatalogSource for CLO greater than or equal to 5.9
-  block: 
+  delegate_to: localhost
+  block:
   - name: Create CatalogSource
     template:
       src: "{{ role_path }}/templates/NewCatalogSource.yaml.j2"
@@ -127,7 +129,8 @@
 
 # Default CatalogSource
 - name: Use default sources
-  block: 
+  delegate_to: localhost
+  block:
   - name: Check if the ImageContentSourcePolicy exists
     shell: oc get ImageContentSourcePolicy | grep brew-registry | wc -l
     register: icsp
@@ -342,11 +345,16 @@
     repo: https://github.com/ocp-power-demos/acmeair-mainservice-java.git
     dest: /root/acmeair-mainservice-java/
 
-- name: Deployment of acmeair-mainservice-java pods
+- name: Update MongoDB images in manifest files BEFORE deployment
+  shell: |
+    find /root/acmeair-mainservice-java -type f \( -name "*.yaml" -o -name "*.yml" \) \
+      -exec sed -i 's|image:.*ibmcom/icp-mongodb[^[:space:]]*|image: docker.io/ibmcom/icp-mongodb-ppc64le:4.0.12|g' {} \;
+
+- name: Deployment of acmeair-mainservice-java pods with corrected images
   shell: |
     oc project default
     sh /root/acmeair-mainservice-java/scripts/deployToOpenshift.sh
-    kubectl wait --all  --namespace=acme-air --for=condition=Ready pods --timeout=300s
+    kubectl wait --all --namespace=acme-air --for=condition=Ready pods --timeout=300s
 
 - name: Pause for 1 minutes to get new logs 
   pause:
